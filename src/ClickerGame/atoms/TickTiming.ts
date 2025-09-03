@@ -3,8 +3,8 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import React from 'react';
 import { createGameStateAtom } from './createGameStateAtom';
 
-// Configuration
-export const TickIntervalAtom = atom(5000); // 5 seconds between ticks
+// Configuration - faster ticks for better engagement
+export const TickIntervalAtom = atom(2000); // 2 seconds between ticks
 
 // Session start time - resets every time you load the game
 export const SessionStartTimeAtom = atom(Date.now());

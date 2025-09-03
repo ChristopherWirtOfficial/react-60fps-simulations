@@ -4,11 +4,51 @@ import React from 'react';
 import { TimingInfoAtom } from './TickTiming';
 import { ClickPowerAtom, GenerationAmountAtom } from './UpgradeStore';
 import { createGameStateAtom } from './createGameStateAtom';
+import { Decimal, decimal } from '../utils/BigNumber';
 
-// Core game state atoms using the factory
-export const ParticleCountAtom = createGameStateAtom('particles', 0);
-export const TotalClicksAtom = createGameStateAtom('stats.totalClicks', 0);
-export const TotalParticlesGeneratedAtom = createGameStateAtom('stats.totalParticlesGenerated', 0);
+// Core game state atoms using big numbers
+export const ParticleCountAtom = createGameStateAtom(
+  'particles', 
+  decimal(0),
+  {
+    serialize: (value: Decimal) => value.toString(),
+    deserialize: (value: string | number) => {
+      // Handle migration from regular numbers to Decimals
+      if (typeof value === 'number') {
+        return decimal(value);
+      }
+      return decimal(value);
+    }
+  }
+);
+
+export const TotalClicksAtom = createGameStateAtom(
+  'stats.totalClicks', 
+  decimal(0),
+  {
+    serialize: (value: Decimal) => value.toString(),
+    deserialize: (value: string | number) => {
+      if (typeof value === 'number') {
+        return decimal(value);
+      }
+      return decimal(value);
+    }
+  }
+);
+
+export const TotalParticlesGeneratedAtom = createGameStateAtom(
+  'stats.totalParticlesGenerated', 
+  decimal(0),
+  {
+    serialize: (value: Decimal) => value.toString(),
+    deserialize: (value: string | number) => {
+      if (typeof value === 'number') {
+        return decimal(value);
+      }
+      return decimal(value);
+    }
+  }
+);
 
 // Click to add particles (uses click power)
 export const ClickParticleAtom = atom(null, (get, set) => {
@@ -17,11 +57,11 @@ export const ClickParticleAtom = atom(null, (get, set) => {
   const totalGenerated = get(TotalParticlesGeneratedAtom);
   const totalClicks = get(TotalClicksAtom);
   
-  const newParticleCount = current + clickPower;
+  const newParticleCount = current.plus(decimal(clickPower));
   
   set(ParticleCountAtom, newParticleCount);
-  set(TotalParticlesGeneratedAtom, Math.max(totalGenerated, newParticleCount));
-  set(TotalClicksAtom, totalClicks + 1);
+  set(TotalParticlesGeneratedAtom, Decimal.max(totalGenerated, newParticleCount));
+  set(TotalClicksAtom, totalClicks.plus(1));
 });
 
 
@@ -48,11 +88,12 @@ export const useAutoGeneration = () => {
       // We have new ticks to process!
       const newTicks = currentExpectedTicks - lastProcessedTick;
       
-      // Add particles for each tick we missed
-      const newParticleCount = particleCount + newTicks * generationAmount;
+      // Add particles for each tick we missed (using Decimal math)
+      const ticksGenerated = decimal(newTicks).times(decimal(generationAmount));
+      const newParticleCount = particleCount.plus(ticksGenerated);
       
       setParticleCount(newParticleCount);
-      setTotalParticlesGenerated(Math.max(totalGenerated, newParticleCount));
+      setTotalParticlesGenerated(Decimal.max(totalGenerated, newParticleCount));
       
       // Update our processed tick count
       setLastProcessedTick(currentExpectedTicks);

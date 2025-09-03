@@ -21,17 +21,18 @@ import {
   BuyMaxGenerationAtom,
 } from '../atoms/UpgradeStore';
 import { formatNumber } from '../utils/formatNumber';
+import { Decimal } from '../utils/BigNumber';
 
 interface UpgradeButtonProps {
   title: string;
   description: string;
   currentLevel: number;
   currentValue: number;
-  cost: number;
+  cost: number | Decimal;
   canAfford: boolean;
   onBuy: () => void;
   maxAffordable: number;
-  maxCost: number;
+  maxCost: number | Decimal;
   onBuyMax: () => void;
 }
 
@@ -100,13 +101,20 @@ const SystemCard: FC<UpgradeButtonProps> = ({
             flex={1}
             h="auto"
             py={3}
+            variant={canAfford ? "solid" : "outline"}
           >
             <VStack spacing={1}>
               <Text fontSize="sm" fontWeight="bold">
                 Upgrade
               </Text>
-              <Text fontSize="xs" opacity={0.9}>
-                {formatNumber(cost)} particles
+              <Text fontSize="xs" opacity={canAfford ? 1 : 0.7}>
+                <Text as="span" color={canAfford ? "green.200" : "inherit"} fontWeight={canAfford ? "bold" : "normal"}>
+                  {formatNumber(particleCount)}
+                </Text>
+                <Text as="span" mx={1}>/</Text>
+                <Text as="span">
+                  {formatNumber(cost)}
+                </Text>
               </Text>
             </VStack>
           </Button>
@@ -115,17 +123,24 @@ const SystemCard: FC<UpgradeButtonProps> = ({
             size="lg"
             colorScheme="purple"
             onClick={onBuyMax}
-            disabled={maxAffordable <= 1}
+            disabled={maxAffordable === 0}
             flex={1}
             h="auto"
             py={3}
+            variant={maxAffordable > 0 ? "solid" : "outline"}
           >
             <VStack spacing={1}>
               <Text fontSize="sm" fontWeight="bold">
                 {maxAffordable > 1 ? `Max (${maxAffordable})` : 'Max'}
               </Text>
-              <Text fontSize="xs" opacity={0.9}>
-                {maxAffordable > 1 ? formatNumber(maxCost) : formatNumber(cost)} particles
+              <Text fontSize="xs" opacity={maxAffordable > 0 ? 1 : 0.7}>
+                <Text as="span" color={maxAffordable > 0 ? "green.200" : "inherit"} fontWeight={maxAffordable > 0 ? "bold" : "normal"}>
+                  {formatNumber(particleCount)}
+                </Text>
+                <Text as="span" mx={1}>/</Text>
+                <Text as="span">
+                  {maxAffordable > 1 ? formatNumber(maxCost) : formatNumber(cost)}
+                </Text>
               </Text>
             </VStack>
           </Button>

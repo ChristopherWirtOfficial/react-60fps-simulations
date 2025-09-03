@@ -1,10 +1,21 @@
-import { atom } from 'jotai';
+ import { atom } from 'jotai';
+
+// Type definitions for save/load serialization
+export interface SerializationOptions<T> {
+  serialize: (value: T) => string;
+  deserialize: (value: string | number) => T;
+}
 
 // The main save key for localStorage
-const SAVE_KEY = 'particle-clicker-save';
+export const SAVE_KEY = 'particle-clicker-save';
 
 // Global registry of all game state paths and their default values
-export const gameStateRegistry: Map<string, { defaultValue: any; currentAtom: any }> = new Map();
+export const gameStateRegistry: Map<string, { 
+  defaultValue: any; 
+  currentAtom: any;
+  serialize?: (value: any) => string;
+  deserialize?: (value: string | number) => any;
+}> = new Map();
 
 // Game state management flags
 let gameStateResetPending = false;
@@ -63,12 +74,20 @@ const setNestedValue = (obj: any, path: string, value: any): void => {
  * 
  * @param path - Dot notation path in the save object (e.g., 'particles' or 'upgrades.clickPower')
  * @param defaultValue - Default value if nothing is saved
+ * @param options - Optional serialization functions for custom types (e.g., Decimal)
  * @returns A Jotai atom that loads from and saves to the specified path
  */
-export const createGameStateAtom = <T>(path: string, defaultValue: T) => {
+export const createGameStateAtom = <T>(
+  path: string, 
+  defaultValue: T, 
+  options?: SerializationOptions<T>
+) => {
   // Get initial value from localStorage or use default
   const currentSave = getCurrentSave();
-  const initialValue = getNestedValue(currentSave, path) ?? defaultValue;
+  const savedValue = getNestedValue(currentSave, path);
+  const initialValue = savedValue !== undefined && options?.deserialize 
+    ? options.deserialize(savedValue) 
+    : savedValue ?? defaultValue;
 
   // Create the atom with self-reference for proper state updates
   const gameStateAtom = atom(
@@ -79,7 +98,8 @@ export const createGameStateAtom = <T>(path: string, defaultValue: T) => {
       
       // Read current save, update our property, save back
       const currentSave = getCurrentSave();
-      setNestedValue(currentSave, path, newValue);
+      const valueToSave = options?.serialize ? options.serialize(newValue) : newValue;
+      setNestedValue(currentSave, path, valueToSave);
       saveToStorage(currentSave);
     }
   );
@@ -88,6 +108,8 @@ export const createGameStateAtom = <T>(path: string, defaultValue: T) => {
   gameStateRegistry.set(path, {
     defaultValue,
     currentAtom: gameStateAtom,
+    serialize: options?.serialize,
+    deserialize: options?.deserialize,
   });
 
   return gameStateAtom;
@@ -148,13 +170,19 @@ export const updateSaveValue = (path: string, value: any) => {
   }
 };
 
+// Utility to clear save data (removes both current and legacy keys)
+export const clearSaveData = () => {
+  localStorage.removeItem(SAVE_KEY);
+  localStorage.removeItem('clickerGameSave'); // Legacy key cleanup
+};
+
 // Clean save reset that prevents save conflicts
 export const resetGameState = () => {
   // Prevent any saves during reset process
   gameStateResetPending = true;
   
   // Clear localStorage
-  localStorage.removeItem(SAVE_KEY);
+  clearSaveData();
   
   // Reload page to reinitialize all atoms with default values
   // This is the most reliable way to reset all game state

@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "src/ClickerGame/**/*"
+  ],
+  "exclude": [
+    "src/atoms/**",
+    "src/components/**",
+    "src/helpers/**",
+    "src/hooks/**",
+    "src/tests/**",
+    "src/TileMiner/**",
+    "src/types/**"
+  ]
+}
